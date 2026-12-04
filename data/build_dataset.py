@@ -875,6 +875,10 @@ def main(argv: list[str] | None = None) -> int:
             "variant; the 20%-of-schema_ids rule needs more domains/schema variants.",
             "Unseen-option uses port/starboard/ahead aliases held out of training and a "
             "label legend in the prompt.",
+            "The tail is treated as occupied for legality, even on the step where it "
+            "would vacate; this conservative rule is stated in every prompt.",
+            "The 128-token cap is not measurable until the M3 BPE tokenizer exists; "
+            "a whitespace-plus-punctuation proxy peaks at 135 main / 147 unseen-option.",
         ],
         "input_files": {
             "schema_py_sha256": _sha256_file(ROOT / "data/schema.py"),

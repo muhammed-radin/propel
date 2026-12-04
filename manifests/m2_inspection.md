@@ -73,8 +73,8 @@ Main 20,000 samples:
 
 | Metric | Value |
 | --- | --- |
-| Prompt characters | 333..490, mean 399.1 |
-| Whitespace words | 57..84, mean 69.0 |
+| Prompt characters | 298..455, mean 362.7 |
+| Whitespace words | 52..79, mean 62.8 |
 | Distinct prompts | 20,000 |
 | Distinct prompts per state | 8 (min = max) |
 | Move: forward / left / right | 50.2% / 26.6% / 23.1% |
@@ -90,9 +90,11 @@ No blocking data or schema defects were found.
 Non-blocking notes:
 
 1. **Token fit is not yet measurable.** The BPE tokenizer is an M3 artifact.
-   Prompts are 333–490 characters / 57–84 words, which should fit 128 BPE
-   tokens, but M3 must verify. If the cap is exceeded, shorten the body list
-   (currently ≤6 cells) or the policy clause before training.
+   Prompts are 298–455 characters / 52–79 words, which should fit 128 BPE
+   tokens, but M3 must verify. A conservative whitespace-plus-punctuation
+   proxy reaches 135 on a few main prompts and 147 on unseen-option prompts
+   (which add the label legend). If the real tokenizer exceeds 128, shorten
+   the label legend, filler clause, or body list before training.
 2. **Move class skew.** Forward is 50.2%, left 26.6%, right 23.1%. This is a
    property of the greedy policy and random states, not a tuning target. The
    headline all-fields-correct metric will show whether it matters.

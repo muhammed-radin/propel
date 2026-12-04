@@ -171,7 +171,7 @@ right -> starboard
 forward -> ahead
 ```
 
-Every prompt adds a legend such as `Schema labels: port means left, ...`.
+Every prompt adds a legend such as `Labels: port means left, ...`.
 Targets use the alias text. 500 samples are emitted to `unseen_option.jsonl`.
 
 ### 6.2 Unseen schema
@@ -278,12 +278,14 @@ The builder refuses to write a dataset if any of these fails:
    `snake.alt.v1` schema; the grouping policy needs approval before M4 adds
    form/config domains.
 6. Prompt fit under the 128-token model limit is not yet measured because the
-   BPE tokenizer is an M3 artifact. Main prompts are 333..490 characters,
-   57..84 whitespace words, mean 399 characters. M3 must verify the 128-token
-   cap and shorten the body/policy clauses if necessary.
-7. The main move distribution is about 50% forward, 27% left, 23% right;
-   sprint is about 66% true. These are properties of the state distribution,
-   not tuned targets.
+   BPE tokenizer is an M3 artifact. Main prompts are 298..455 characters,
+   52..79 whitespace words, mean 362.7 characters. A whitespace-plus-
+   punctuation proxy peaks at 135 main / 147 unseen-option, so the real BPE
+   count must be checked in M3; shorten the label legend, filler clause, or
+   body list if the cap is exceeded.
+7. The main move distribution is about 50.2% forward, 26.6% left, 22.4%
+   right; sprint is about 65.2% true. These are properties of the state
+   distribution, not tuned targets.
 8. The unseen-schema variant uses test template families. It tests unseen
    field text/order, not unseen prompt syntax. Unseen prompt syntax is covered
    only by the held-out family split.

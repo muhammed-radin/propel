@@ -42,10 +42,14 @@ class SnakeOracleTests(unittest.TestCase):
             self.assertGreaterEqual(len(state.body), snake.BODY_MIN)
             self.assertLessEqual(len(state.body), snake.BODY_MAX)
             self.assertEqual(len(set(state.body)), len(state.body))
-            # Body is contiguous and starts one step behind the head.
+            # Body is contiguous and the neck is directly behind the head.
             chain = (state.head,) + state.body
             for a, b in zip(chain, chain[1:]):
                 self.assertEqual(snake.manhattan(a, b), 1)
+            self.assertEqual(
+                state.body[0],
+                snake.step(state.head, snake.OPPOSITE[state.direction]),
+            )
             self.assertGreaterEqual(len(snake.legal_candidates(state)), 1)
             move, cell = snake.greedy_move(state)
             self.assertIn(move, snake.MOVE_OPTIONS)

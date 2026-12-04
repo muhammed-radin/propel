@@ -238,16 +238,16 @@ def snake_schema(
 # ---------------------------------------------------------------------------
 
 HEAD_VARIANTS = (
-    "Head at {pos}.",
     "Head: {pos}.",
+    "Head at {pos}.",
     "Serpent head: {pos}.",
     "At {pos} is the head.",
     "Head coords {pos}.",
 )
 APPLE_VARIANTS = (
-    "Apple at {pos}.",
     "Apple: {pos}.",
-    "Fruit at {pos}.",
+    "Apple at {pos}.",
+    "Fruit: {pos}.",
     "At {pos} is the apple.",
     "Apple coords {pos}.",
 )
@@ -261,24 +261,24 @@ BODY_VARIANTS = (
     "Body: {cells}.",
     "Tail: {cells}.",
     "Body cells: {cells}.",
-    "Occupied by body: {cells}.",
+    "Body occupies {cells}.",
 )
 LEGEND_VARIANTS = (
-    "x east, y south; board 64x64.",
+    "x east, y south; 64x64.",
     "Origin top-left; x east, y south.",
-    "Coordinates: x east, y south.",
-    "Grid 64x64: x east, y south.",
+    "Coords: x east, y south.",
+    "64x64 grid; x east, y south.",
 )
 TURN_VARIANTS = (
-    "Forward continues the heading; left/right turn 90 degrees; legal moves stay in bounds and off the body.",
-    "Left/right turn 90 degrees; forward is straight; a legal move stays in bounds and off the body.",
-    "Turns are relative to the heading; legal moves stay in bounds and avoid body cells.",
+    "Forward straight; left/right turn 90 degrees; legal moves stay in bounds, off the body.",
+    "Left/right 90-degree turns; forward straight; legal moves avoid the body and stay in bounds.",
+    "Turns relative to the heading; legal moves stay in bounds and off the body.",
 )
 POLICY_VARIANTS = (
-    "Sprint iff Manhattan distance >= {threshold} and >= 2 legal moves.",
-    "Use sprint when Manhattan distance >= {threshold} and two or more legal moves remain.",
-    "Sprint if the apple's Manhattan distance is >= {threshold} and >= 2 legal moves.",
-    "Sprint when Manhattan distance >= {threshold} and legal moves >= 2.",
+    "Sprint iff Manhattan >= {threshold} and >= 2 legal moves.",
+    "Sprint when Manhattan >= {threshold} and two or more legal moves remain.",
+    "Sprint if Manhattan >= {threshold} and at least 2 legal moves.",
+    "Sprint when Manhattan >= {threshold} and legal moves >= 2.",
 )
 INSTRUCTION_VARIANTS = (
     "Pick the legal move closest to the apple; ties forward, left, right.",
@@ -407,7 +407,9 @@ def _label_legend(option_labels: Mapping[str, str]) -> str:
         for canonical, label in option_labels.items()
         if label != canonical
     ]
-    return "Schema labels: " + ", ".join(terms) + "."
+    if not terms:
+        return ""
+    return "Labels: " + ", ".join(terms) + "."
 
 
 def render_prompt(
@@ -450,13 +452,13 @@ def render_prompt(
     ]
     if option_labels:
         legend = _label_legend(option_labels)
-        if legend != "Schema labels: .":
+        if legend:
             clauses.append(legend)
 
     # Clause reordering is independent of schema field order. The instruction
     # stays last so the request cannot be split by a filler.
     rng.shuffle(clauses)
-    clauses = insert_fillers(clauses, rng, max_fillers=1, probability=0.5)
+    clauses = insert_fillers(clauses, rng, max_fillers=1, probability=0.35)
     clauses.append(INSTRUCTION_VARIANTS[family.instruction])
 
     prompt = join_sentences(clauses)
