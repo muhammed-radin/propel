@@ -1,2 +1,107 @@
-# propel
-Ultra-fast, schema-conditioned structured prediction for the browser. Predicts typed values directly into a flat JSON schema in 1–3 ms on CPU via TFJS/WASM. No autoregressive loop. No JSON parsing. Syntax errors impossible by construction. Any flat schema, one forward pass, 60+ fps.
+# Propel
+
+**LLMs write JSON as text and hope it parses. Propel predicts typed values
+directly — 1–3 ms, zero syntax errors, any flat schema.**
+
+Propel accepts a natural-language prompt plus a flat JSON schema and returns a
+typed value for every field in one forward pass. It does not generate text,
+does not parse JSON, and has no autoregressive loop. Output length is known
+from the schema before inference begins.
+
+> Status: **M1 complete, M2 complete and awaiting approval.** No model or
+> training code exists yet. The repository contains frozen specs, a strict
+> schema validator, the deterministic `snake.v1` oracle dataset, perturbation
+> and schema-augmentation pipelines, split/eval infrastructure, and tests.
+
+## What is implemented
+
+| Area | Status |
+| --- | --- |
+| Frozen I/O contract | `specs/io_contract.md` |
+| Frozen schema format, hashing, descriptors | `specs/schema_format.md`, `data/schema.py` |
+| Architecture and parameter budget | `specs/architecture.md` |
+| Snake oracle semantics | `specs/snake_domain.md` |
+| Prompt perturbation | `data/perturb.py` |
+| Schema augmentation | `data/augment.py` |
+| Deterministic dataset builder | `data/build_dataset.py` |
+| 20k snake samples + held-out eval sets | `data/out/snake/` (generated) |
+| 50-sample human inspection | `data/samples/snake_inspection.jsonl`, `manifests/m2_inspection.md` |
+| Tests | `tests/` (31 active tests passing, 2 milestone skips) |
+| Model / tokenizer / training | Not started; M3+ |
+
+## Quick start
+
+```bash
+# Rebuild the 20k-sample snake dataset (deterministic)
+python -m data.build_dataset
+
+# Run the schema-contract, oracle, prompt, and dataset tests
+python -m unittest discover -s tests -v
+```
+
+No third-party Python packages are required for M1/M2. Python 3.11+ is
+recommended; the current environment uses 3.14.
+
+## M2 dataset at a glance
+
+- 2,500 unique snake states × 8 distinct paraphrases = **20,000** main samples.
+- Splits by **template family**, not by sample: 24 train / 3 val / 3 test
+  families (80/10/10), giving 15,968 / 2,016 / 2,016 records.
+- `unseen_option.jsonl`: 500 samples with `port` / `starboard` / `ahead`
+  option labels that never appear in training.
+- `unseen_schema.jsonl`: 500 samples with the held-out `snake.alt.v1` schema
+  (`motion`, `boost_flag`, `aim_x`, `aim_y`), whose field names are absent
+  from the training alias table.
+- Every prompt is passed through synonym substitution, clause reordering,
+  numeric surface variation, and optional filler insertion.
+- Training schemas are augmented per sample: field-order shuffle, field drop,
+  rename, option-order shuffle, and option-count reduction.
+- Validation, test, and benchmark schemas stay canonical.
+
+The run manifest with SHA-256 hashes, seeds, label distributions, and
+automated checks is at `manifests/snake_dataset_manifest.json`. The 50-record
+inspection sample and review notes are at `data/samples/snake_inspection.jsonl`
+and `manifests/m2_inspection.md`.
+
+## Repository layout
+
+```text
+specs/       io_contract.md, schema_format.md, architecture.md, snake_domain.md
+data/        schema.py, perturb.py, augment.py, build_dataset.py,
+             generators/{snake,form,config}.py, distill.py
+tokenizer/   train_bpe.py, js_port/bpe.js            (M3/M5)
+model/       encoder.py, schema_encoder.py, heads.py, propel.py (M3)
+train/       train.py, losses.py, config.yaml, calibrate.py     (M3/M5)
+eval/        metrics.py, eval_unseen.py, fuzz_structure.py,
+             bench_latency.js                        (M4/M6/M7)
+export/      export_onnx.py, convert_tfjs.sh, verify_parity.py  (M5)
+runtime/     propel.js, schema_compiler.js, demo/index.html      (M6)
+tests/       contract, oracle, dataset, tokenizer-parity, calibration
+manifests/   run manifests + model_manifest.json (M5)
+```
+
+## Frozen decisions
+
+The I/O contract, schema format, enum-head design, and split policy are
+frozen. Deviating from them requires explicit approval. Two M2 decisions need
+sign-off before M3:
+
+1. `target_x` / `target_y` are the **apple coordinates**, not the next head
+   cell.
+2. The sprint rule is `Manhattan distance >= 32 AND >= 2 legal moves`; it is
+   restated in every prompt.
+
+The M2 inspection report also flags the 20%-of-schema_ids holdout policy and
+the 128-token prompt-fit check that must happen in M3.
+
+## Non-goals (v1)
+
+No arrays, nested objects, free-form strings, image/audio/video input,
+multi-turn memory, or streaming/partial results. The validator rejects all of
+them at schema-compile time.
+
+## Next milestone
+
+M3: train the BPE tokenizer, implement the 2.0M-parameter model, and run the
+500-sample overfit test to prove the architecture can learn the task at all.
+Training does not begin before M2 approval.

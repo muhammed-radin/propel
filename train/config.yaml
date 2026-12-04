@@ -1,0 +1,54 @@
+# Frozen training configuration from the engineering specification.
+# Not used until M3. Any change needs a diagnosed metric miss, not a silent retune.
+
+run:
+  seed: 20261204
+  precision: bf16              # fp32 fallback
+  checkpoint_every_steps: 1000
+  log_every_steps: 1000
+
+data:
+  vocab_size: 8192
+  max_seq_len: 128
+  batch_size: 128
+  oracle_samples: 200000
+  distilled_samples: 50000
+  distillation_max_fraction: 0.20
+
+model:
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  ffn_dim: 512
+  dropout: 0.1
+  max_fields: 64
+  field_index_cap: 63
+  init_std: 0.02
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4
+  weight_decay: 0.01
+  warmup_steps: 2000
+  cosine_final_lr: 1.0e-5
+  grad_clip: 1.0
+  total_steps: 100000
+
+curriculum:
+  phase_1:
+    steps: 20000
+    domains: [snake]
+    schema_augmentation: false
+  phase_2:
+    steps: 40000
+    domains: [snake, form, config]
+    schema_augmentation: true
+  phase_3:
+    steps: 40000
+    domains: [snake, form, config]
+    distillation: true
+    schema_augmentation: true
+
+calibration:
+  temperatures_per_type: true
+  types: [enum, bool, number]
