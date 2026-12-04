@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
-  "created_at_utc": "2026-12-04T05:40:04.619099+00:00",
-  "git_sha": "c79c1fd1b9655a8b0f7cd374bb743a311d96a6a9",
+  "created_at_utc": "2026-12-04T05:45:15.576063+00:00",
+  "git_sha": "eea439462b616868f2bc3b9d1ff1315e030cbcc7",
   "command": "python -m data.build_dataset ",
   "config": {
     "samples": 20000,
@@ -102,9 +102,9 @@
   },
   "prompt_stats": {
     "count": 20000,
-    "chars_min": 333,
-    "chars_max": 490,
-    "chars_mean": 399.09,
+    "chars_min": 298,
+    "chars_max": 455,
+    "chars_mean": 362.69,
     "unique_prompts": 20000,
     "states": 2500,
     "unique_per_state_min": 8,
@@ -148,32 +148,32 @@
   "files": {
     "train": {
       "path": "data/out/snake/train.jsonl",
-      "bytes": 18029314,
-      "sha256": "5d97f67680e4bc7fea2394ff9f68864a67571a6c672f243fbd5d6fba58cadc41",
+      "bytes": 17437015,
+      "sha256": "ad4a1d14160cf87fdc1ee68c7f1a502c48335cf552903b8b998b923e3c2c6d96",
       "records": 15968
     },
     "val": {
       "path": "data/out/snake/val.jsonl",
-      "bytes": 2342013,
-      "sha256": "301f6f796fd6863fb44a7e400f02a4fea7eb1e28a2898e986d7d17ad61cc8e60",
+      "bytes": 2274943,
+      "sha256": "841282b36f9d07015837c33b7c89d566c3483915f101a16ac98bd61e2e41274d",
       "records": 2016
     },
     "test": {
       "path": "data/out/snake/test.jsonl",
-      "bytes": 2335941,
-      "sha256": "56cf704462fc41c0b653215acd87b262ae071d5901f8bb37c1972a4ee6aae877",
+      "bytes": 2267238,
+      "sha256": "ad0478975e17a4c03459e312b6252b92e59610f94a912818c213c62ef96505c4",
       "records": 2016
     },
     "unseen_option": {
       "path": "data/out/snake/unseen_option.jsonl",
-      "bytes": 658216,
-      "sha256": "76aa77a1048f561f6fa6a9da818ceb9afd4dee7ddac73818d3b83ace522b47cb",
+      "bytes": 638254,
+      "sha256": "a22fba509f64d4f2cbbb1cad92f19b5e499bfc0751e1d5aa1ba29a91a896ac01",
       "records": 500
     },
     "unseen_schema": {
       "path": "data/out/snake/unseen_schema.jsonl",
-      "bytes": 634582,
-      "sha256": "9407630d4f433549d893d7737305ae9cd564bd5c3e37d3ea42d9a7656dcbfef9",
+      "bytes": 617519,
+      "sha256": "15bb423f6e9fc46fb6dcf2e2efbcd18723d4e5eef1e17e99e76ebaa639845d1e",
       "records": 500
     }
   },
@@ -182,11 +182,13 @@
     "Sprint policy: distance >= 32 and at least two legal candidate moves. The policy is stated in every prompt.",
     "Snake move option count varies only 2..3 (subsets containing the target); fabricated direction labels are not used.",
     "Unseen-schema is represented by one held-out snake.alt.v1 field-rename variant; the 20%-of-schema_ids rule needs more domains/schema variants.",
-    "Unseen-option uses port/starboard/ahead aliases held out of training and a label legend in the prompt."
+    "Unseen-option uses port/starboard/ahead aliases held out of training and a label legend in the prompt.",
+    "The tail is treated as occupied for legality, even on the step where it would vacate; this conservative rule is stated in every prompt.",
+    "The 128-token cap is not measurable until the M3 BPE tokenizer exists; a whitespace-plus-punctuation proxy peaks at 135 main / 147 unseen-option."
   ],
   "input_files": {
     "schema_py_sha256": "b298fc1c6e2db0578eace2217e5a6d01196ec0cbd28a45de53adf0681ff930b0",
-    "snake_py_sha256": "67787ceed80ff352b70084b93e9fea830a6d9d9d292e0dca617f15ec34c2167f",
+    "snake_py_sha256": "1892fd532562f1c15a424511f7dd7dea31394f386290710b7866877ce81d7de8",
     "perturb_py_sha256": "4b504ddb714670ca15d57655e5054ed35d88ca7b3f96bee5c80833d98d6198c6",
     "augment_py_sha256": "4de303a5f40a90cdd44225e948ec8895cb827a1a2ca27f6435f308831d903ad8"
   }
