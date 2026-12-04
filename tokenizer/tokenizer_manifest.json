@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "kind": "byte_level_bpe",
+  "vocab_size": 8192,
+  "pad_id": 0,
+  "unk_id": 1,
+  "max_seq_len": 128,
+  "tokenizer_sha256": "8ac9efd4cde452ee20d2b3afe9ad4c19d8265713869a261b17a78cf04d4e3d45",
+  "tokenizer_bytes": 807927,
+  "prompt_token_lengths": {
+    "count": 21050,
+    "min": 10,
+    "max": 26,
+    "mean": 17.36,
+    "p99": 23,
+    "over_128": 0
+  }
+}

@@ -32,15 +32,19 @@ from the schema before inference begins.
 ## Quick start
 
 ```bash
-# Rebuild the 20k-sample snake dataset (deterministic)
+# M1/M2 data pipeline (standard library only)
 python -m data.build_dataset
-
-# Run the schema-contract, oracle, prompt, and dataset tests
 python -m unittest discover -s tests -v
+
+# M3 tokenizer and model
+pip install -r requirements.txt
+python -m tokenizer.train_bpe
+python -m train.train --overfit 500
 ```
 
-No third-party Python packages are required for M1/M2. Python 3.11+ is
-recommended; the current environment uses 3.14.
+M1/M2 use only the standard library. M3 adds PyTorch and Hugging Face
+`tokenizers`; the current CPU environment uses Python 3.14 and runs the
+overfit test in minutes.
 
 ## M2 dataset at a glance
 
@@ -69,9 +73,9 @@ and `manifests/m2_inspection.md`.
 specs/       io_contract.md, schema_format.md, architecture.md, snake_domain.md
 data/        schema.py, perturb.py, augment.py, build_dataset.py,
              generators/{snake,form,config}.py, distill.py
-tokenizer/   train_bpe.py, js_port/bpe.js            (M3/M5)
+tokenizer/   train_bpe.py, bpe.py, tokenizer.json, js_port/bpe.js (M3/M5)
 model/       encoder.py, schema_encoder.py, heads.py, propel.py (M3)
-train/       train.py, losses.py, config.yaml, calibrate.py     (M3/M5)
+train/       train.py, data.py, losses.py, config.yaml, calibrate.py (M3/M5)
 eval/        metrics.py, eval_unseen.py, fuzz_structure.py,
              bench_latency.js                        (M4/M6/M7)
 export/      export_onnx.py, convert_tfjs.sh, verify_parity.py  (M5)

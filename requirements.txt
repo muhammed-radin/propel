@@ -1,0 +1,5 @@
+# M3 training dependencies. CPU wheels are sufficient for the overfit test.
+numpy>=2.0
+torch>=2.15
+tokenizers>=0.23
+PyYAML>=6

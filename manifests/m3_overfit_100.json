@@ -1,0 +1,30 @@
+{
+  "milestone": "M3",
+  "kind": "overfit_test",
+  "git_sha": "9720a29ebaae06910c3cae3d1a53483d5efc9195",
+  "command": "python -m train.train ",
+  "seed": 20261204,
+  "data": "/workspaces/propel/data/out/snake/train.jsonl",
+  "overfit_samples": 100,
+  "steps": 1500,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "number_loss": "gaussian",
+  "number_weight": 10.0,
+  "parameter_count": 1983107,
+  "parameter_ceiling": 3500000,
+  "tokenizer_sha256": "8ac9efd4cde452ee20d2b3afe9ad4c19d8265713869a261b17a78cf04d4e3d45",
+  "elapsed_seconds": 819.69,
+  "metrics": {
+    "enum_accuracy": 0.5997610539197922,
+    "bool_accuracy": 0.8947044312953949,
+    "number_accuracy": 0.31343601271510124,
+    "field_accuracy": 0.5407033264636993,
+    "all_fields_accuracy": 0.140625,
+    "number_mae": 1.413183219730854,
+    "loss": -16.76287293434143,
+    "fields": 355
+  },
+  "checkpoint": "checkpoints/m3_overfit_100.pt",
+  "passed": false
+}
