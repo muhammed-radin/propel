@@ -54,6 +54,8 @@ def make_sample(
             "num_min": 0.0,
             "num_max": 1.0,
             "num_is_int": False,
+            "int_target": -100,
+            "int_classifiable": False,
             "option_ids": [],
         }
         target = record["targets"][name]
@@ -70,7 +72,11 @@ def make_sample(
             item["num_target"] = (float(target) - low) / (high - low)
             item["num_min"] = low
             item["num_max"] = high
-            item["num_is_int"] = field["dtype"] == "int"
+            is_int = field["dtype"] == "int"
+            item["num_is_int"] = is_int
+            if is_int and 0 <= low <= high <= 63:
+                item["int_target"] = int(target) - int(low)
+                item["int_classifiable"] = True
         fields.append(item)
     prompt_ids = _ids(tokenizer, record["prompt"], MAX_PROMPT_LEN)
     return {"prompt_ids": prompt_ids, "fields": fields}
@@ -122,6 +128,8 @@ def collate(samples: Iterable[dict[str, Any]]) -> dict[str, torch.Tensor]:
     num_min = torch.zeros((batch, max_fields), dtype=torch.float)
     num_max = torch.ones((batch, max_fields), dtype=torch.float)
     num_is_int = torch.zeros((batch, max_fields), dtype=torch.bool)
+    int_targets = torch.full((batch, max_fields), -100, dtype=torch.long)
+    int_classifiable = torch.zeros((batch, max_fields), dtype=torch.bool)
 
     for b, sample in enumerate(samples):
         ids = sample["prompt_ids"]
@@ -140,6 +148,8 @@ def collate(samples: Iterable[dict[str, Any]]) -> dict[str, torch.Tensor]:
             num_min[b, f] = field["num_min"]
             num_max[b, f] = field["num_max"]
             num_is_int[b, f] = field["num_is_int"]
+            int_targets[b, f] = field["int_target"]
+            int_classifiable[b, f] = field["int_classifiable"]
             for o, option in enumerate(field["option_ids"]):
                 option_ids[b, f, o, : len(option)] = torch.tensor(option)
                 option_mask[b, f, o, : len(option)] = True
@@ -160,4 +170,6 @@ def collate(samples: Iterable[dict[str, Any]]) -> dict[str, torch.Tensor]:
         "num_min": num_min,
         "num_max": num_max,
         "num_is_int": num_is_int,
+        "int_targets": int_targets,
+        "int_classifiable": int_classifiable,
     }

@@ -109,10 +109,11 @@ class PropelModel(nn.Module):
         enum_logits = self.enum_head(queries, option_embeddings)
         option_valid = option_mask.any(dim=-1)
         enum_logits = enum_logits.masked_fill(~option_valid, -1e9)
-        num_mu, num_log_sigma = self.number_head(queries)
+        num_mu, num_log_sigma, num_int_logits = self.number_head(queries)
         return {
             "enum_logits": enum_logits,
             "bool_logits": self.bool_head(queries),
             "num_mu": num_mu,
             "num_log_sigma": num_log_sigma,
+            "num_int_logits": num_int_logits,
         }

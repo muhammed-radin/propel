@@ -46,6 +46,18 @@ def typed_loss(
         num_loss = (mu - z).pow(2) + 0.01 * log_sigma.pow(2)
     else:
         raise ValueError(f"unknown number loss {number_loss!r}")
+
+    int_logits = outputs.get("num_int_logits")
+    if int_logits is not None:
+        int_loss = F.cross_entropy(
+            int_logits.reshape(-1, int_logits.shape[-1]),
+            batch["int_targets"].reshape(-1),
+            reduction="none",
+            ignore_index=-100,
+        ).reshape_as(batch["int_targets"])
+        num_loss = torch.where(
+            batch["int_classifiable"], int_loss, num_loss
+        )
     num_loss = num_loss * number_weight
 
     field_loss = torch.where(types == 0, enum_loss, num_loss)
@@ -81,6 +93,13 @@ def typed_metrics(
     span = (high - low).clamp(min=1e-9)
     target_value = batch["num_targets"] * span + low
     pred_value = outputs["num_mu"] * span + low
+    int_logits = outputs.get("num_int_logits")
+    if int_logits is not None:
+        int_pred = int_logits.argmax(-1).to(pred_value.dtype) + low
+        int_pred = int_pred.clamp(min=low, max=high)
+        pred_value = torch.where(
+            batch["int_classifiable"], int_pred, pred_value
+        )
     if bool(batch["num_is_int"].any()):
         rounded = pred_value.round()
         pred_value = torch.where(batch["num_is_int"], rounded, pred_value)

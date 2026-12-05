@@ -8,10 +8,10 @@ typed value for every field in one forward pass. It does not generate text,
 does not parse JSON, and has no autoregressive loop. Output length is known
 from the schema before inference begins.
 
-> Status: **M1 complete, M2 complete and awaiting approval.** No model or
-> training code exists yet. The repository contains frozen specs, a strict
-> schema validator, the deterministic `snake.v1` oracle dataset, perturbation
-> and schema-augmentation pipelines, split/eval infrastructure, and tests.
+> Status: **M1 complete, M2 approved, M3 complete.** The repository contains
+> frozen specs, the deterministic `snake.v1` dataset, the byte-level BPE
+> tokenizer, the ≈2.0M-parameter PyTorch model, and a 500-sample overfit proof.
+> No production training or export has started.
 
 ## What is implemented
 
@@ -26,8 +26,8 @@ from the schema before inference begins.
 | Deterministic dataset builder | `data/build_dataset.py` |
 | 20k snake samples + held-out eval sets | `data/out/snake/` (generated) |
 | 50-sample human inspection | `data/samples/snake_inspection.jsonl`, `manifests/m2_inspection.md` |
-| Tests | `tests/` (31 active tests passing, 2 milestone skips) |
-| Model / tokenizer / training | Not started; M3+ |
+| Tests | `tests/` (active M1–M3 tests, 2 milestone skips) |
+| Tokenizer / model / training | M3 complete; `manifests/m3_overfit.json` |
 
 ## Quick start
 
@@ -39,7 +39,9 @@ python -m unittest discover -s tests -v
 # M3 tokenizer and model
 pip install -r requirements.txt
 python -m tokenizer.train_bpe
-python -m train.train --overfit 500
+python -m train.train --overfit 500 --steps 1500 --batch-size 32 --lr 3e-4 \
+  --dropout 0.0 --weight-decay 0.0 --warmup 50 --eval-every 250 \
+  --number-loss huber --number-weight 5
 ```
 
 M1/M2 use only the standard library. M3 adds PyTorch and Hugging Face
@@ -67,6 +69,25 @@ automated checks is at `manifests/snake_dataset_manifest.json`. The 50-record
 inspection sample and review notes are at `data/samples/snake_inspection.jsonl`
 and `manifests/m2_inspection.md`.
 
+## M3 model at a glance
+
+- Byte-level BPE, 8,192-token vocabulary, 128-token maximum. Decimal digits
+  are split into single tokens after BPE so coordinates remain readable.
+  All 21,050 prompts fit: 35–89 tokens, zero truncations.
+- 1,991,363 parameters (hard ceiling 3.5M): 4 pre-LN Transformer blocks,
+  `d=128`, 4 heads, FFN=512, bidirectional padding-masked attention.
+- Schema fields become cross-attention queries from pooled descriptors plus
+  type and field-index embeddings.
+- Enum and bool heads are as specified. The number head keeps Gaussian
+  `mu`/`log_sigma` for float/out-of-range fields and adds a 64-bin integer
+  classifier for exact `0..63` coordinates. Pure regression produced
+  off-by-one rounding errors on a diagnosed 100-sample run; this integer path
+  is a documented deviation that leaves the typed head contract unchanged.
+- The 500-sample overfit run reaches 100% field, all-fields, enum, bool, and
+  number accuracy at step 1000 (1,720 fields, number MAE 0.0, final loss
+  0.005). The command, checkpoint SHA-256, and pass flag are recorded in
+  `manifests/m3_overfit.json`.
+
 ## Repository layout
 
 ```text
@@ -87,8 +108,8 @@ manifests/   run manifests + model_manifest.json (M5)
 ## Frozen decisions
 
 The I/O contract, schema format, enum-head design, and split policy are
-frozen. Deviating from them requires explicit approval. Two M2 decisions need
-sign-off before M3:
+frozen. Deviating from them requires explicit approval. The two M2 decisions
+were approved before M3:
 
 1. `target_x` / `target_y` are the **apple coordinates**, not the next head
    cell.
@@ -106,6 +127,6 @@ them at schema-compile time.
 
 ## Next milestone
 
-M3: train the BPE tokenizer, implement the 2.0M-parameter model, and run the
-500-sample overfit test to prove the architecture can learn the task at all.
-Training does not begin before M2 approval.
+M4: run the full training schedule on the 20k snake dataset, then evaluate on
+the held-out val/test splits and the unseen-option/unseen-schema sets. M3 is
+complete; full training has not started.

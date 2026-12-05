@@ -35,10 +35,24 @@ class BoolHead(nn.Module):
 
 
 class NumberHead(nn.Module):
-    def __init__(self, d_model: int = 128) -> None:
+    """Gaussian head plus a 64-bin integer classifier.
+
+    Snake number fields are integer coordinates in ``[0, 63]``.  Pure
+    regression is prone to off-by-one rounding errors near bin boundaries, so
+    the head also exposes a discrete distribution over integer bins.  The
+    Gaussian ``mu``/``log_sigma`` path remains the fallback for float fields
+    and for integer fields outside the 64-bin range.
+    """
+
+    def __init__(self, d_model: int = 128, int_bins: int = 64) -> None:
         super().__init__()
         self.linear = nn.Linear(d_model, 2)
+        self.int_bins = int_bins
+        self.int_classifier = nn.Linear(d_model, int_bins)
 
-    def forward(self, queries: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(
+        self, queries: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         mu, log_sigma = self.linear(queries).unbind(-1)
-        return mu, log_sigma.clamp(-7.0, 5.0)
+        int_logits = self.int_classifier(queries)
+        return mu, log_sigma.clamp(-7.0, 5.0), int_logits

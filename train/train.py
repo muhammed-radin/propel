@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--warmup", type=int, default=50)
     parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--eval-every", type=int, default=0)
     parser.add_argument("--seed", type=int, default=20261204)
     parser.add_argument(
         "--number-loss", choices=("gaussian", "huber", "mse"), default="gaussian"
@@ -147,11 +148,18 @@ def main(argv: list[str] | None = None) -> None:
     step = 0
     running_loss = 0.0
     running_count = 0
+    best_field_accuracy = -1.0
+    best_state: dict[str, torch.Tensor] | None = None
     while step < args.steps:
         for batch in loader:
             optimizer.zero_grad(set_to_none=True)
             outputs = model(**batch)
-            loss, _ = typed_loss(outputs, batch, number_loss=args.number_loss, number_weight=args.number_weight)
+            loss, _ = typed_loss(
+                outputs,
+                batch,
+                number_loss=args.number_loss,
+                number_weight=args.number_weight,
+            )
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -166,9 +174,31 @@ def main(argv: list[str] | None = None) -> None:
                 )
                 running_loss = 0.0
                 running_count = 0
+            if args.eval_every and step % args.eval_every == 0:
+                eval_metrics = _evaluate(
+                    model, eval_loader, args.number_loss, args.number_weight
+                )
+                print(
+                    f"eval step {step}/{args.steps} "
+                    f"field {eval_metrics['field_accuracy']:.4f} "
+                    f"all {eval_metrics['all_fields_accuracy']:.4f} "
+                    f"enum {eval_metrics['enum_accuracy']:.4f} "
+                    f"bool {eval_metrics['bool_accuracy']:.4f} "
+                    f"number {eval_metrics['number_accuracy']:.4f}",
+                    flush=True,
+                )
+                if eval_metrics["field_accuracy"] > best_field_accuracy:
+                    best_field_accuracy = eval_metrics["field_accuracy"]
+                    best_state = {
+                        name: value.detach().clone()
+                        for name, value in model.state_dict().items()
+                    }
+                model.train()
             if step >= args.steps:
                 break
 
+    if best_state is not None:
+        model.load_state_dict(best_state)
     metrics = _evaluate(model, eval_loader, args.number_loss, args.number_weight)
     elapsed = time.time() - started
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
@@ -198,6 +228,8 @@ def main(argv: list[str] | None = None) -> None:
         "steps": args.steps,
         "batch_size": args.batch_size,
         "lr": args.lr,
+        "eval_every": args.eval_every,
+        "number_head": "gaussian+64bin",
         "number_loss": args.number_loss,
         "number_weight": args.number_weight,
         "parameter_count": parameter_count,

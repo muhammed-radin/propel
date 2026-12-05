@@ -9,6 +9,11 @@ Each data or training run writes a JSON manifest here.
 - `m3_overfit.json` — M3 500-sample overfit run. Records the git SHA, command,
   seed, model/tokenizer hashes, parameter count, loss/accuracy metrics,
   checkpoint SHA-256, and pass/fail against the 99% all-fields threshold.
+  `number_head` and `number_loss` record the integer-bin head and the
+  Gaussian/Huber fallback used for the run.
+- `m3_overfit_100.json` — earlier 100-sample diagnostic with pure Gaussian
+  regression. It is kept as evidence of the off-by-one failure that motivated
+  the 64-bin integer classifier; it is superseded by `m3_overfit.json`.
 - `model_manifest.json` — generated in M5 after calibration and export. It
   will contain the model SHA-256, parameter count, calibration temperatures,
   model version, tokenizer hash, and export backend.
